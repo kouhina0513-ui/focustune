@@ -1,4 +1,6 @@
 
+
+ 
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -390,7 +392,7 @@
     <!-- Mobile Stats Footer -->
     <footer class="mt-6 flex items-center justify-between text-xs text-zinc-400 dark:text-zinc-500">
       <span class="sm:hidden">今日 <strong id="todayCountMobile" class="tabular-nums text-zinc-700 dark:text-zinc-300">0</strong> セット完了</span>
-      <span class="hidden sm:inline">設定と記録はこのブラウザに保存されます · v3</span>
+      <span class="hidden sm:inline">設定と記録はこのブラウザに保存されます · v4</span>
       <span id="alertQuickStatus" class="flex items-center gap-1">
         <i data-lucide="bell" class="w-3.5 h-3.5"></i>
         <span id="alertQuickText">ベル音オン</span>
@@ -1273,6 +1275,8 @@
       // --- Spotify Personal-tier OAuth PKCE & Web Playback SDK ---
       const SPOTIFY_SCOPES = [
         'streaming',
+        'user-read-email',
+        'user-read-private',
         'user-read-playback-state',
         'user-modify-playback-state',
         'user-read-currently-playing',
