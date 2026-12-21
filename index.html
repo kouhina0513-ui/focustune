@@ -224,11 +224,14 @@
 
         <!-- Source Switcher -->
         <div class="inline-flex w-full p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900/80" role="tablist" aria-label="音源タイプ">
-          <button type="button" role="tab" data-source="youtube" aria-selected="true" class="source-tab flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 shadow-xs">
-            YouTube URL
+          <button type="button" role="tab" data-source="youtube" aria-selected="true" class="source-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 shadow-xs">
+            YouTube
           </button>
-          <button type="button" role="tab" data-source="local" aria-selected="false" class="source-tab flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
-            ローカル音源
+          <button type="button" role="tab" data-source="spotify" aria-selected="false" class="source-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
+            Spotify
+          </button>
+          <button type="button" role="tab" data-source="local" aria-selected="false" class="source-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
+            ローカル
           </button>
         </div>
 
@@ -269,6 +272,72 @@
           </label>
         </div>
 
+        <!-- Spotify Panel (Personal Tier / OAuth PKCE + Web Playback SDK) -->
+        <div id="spotifyPanel" class="hidden flex-col gap-3">
+          <!-- Brand Header -->
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-zinc-800">
+            <div class="flex items-center gap-2 min-w-0">
+              <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-label="Spotify">
+                <circle cx="12" cy="12" r="11" fill="#1DB954"></circle>
+                <path d="M17.2 16.4c-.2.3-.6.4-.9.2-2.5-1.5-5.6-1.9-9.3-1-.4.1-.7-.1-.8-.5-.1-.4.1-.7.5-.8 4-.9 7.5-.5 10.3 1.2.3.2.4.6.2.9zm1.3-2.9c-.3.4-.8.5-1.2.3-2.8-1.7-7.1-2.2-10.5-1.2-.4.1-.9-.1-1-.6-.1-.4.1-.9.6-1 3.8-1.1 8.5-.6 11.8 1.4.4.2.5.7.3 1.1zm.1-3c-3.4-2-9-2.2-12.2-1.2-.5.2-1.1-.1-1.2-.6-.2-.5.1-1.1.6-1.2 3.7-1.1 9.9-.9 13.8 1.4.5.3.6.9.4 1.3-.3.4-.9.6-1.4.3z" fill="#ffffff"></path>
+              </svg>
+              <span class="text-xs font-semibold text-zinc-800 dark:text-zinc-100 truncate">Spotify</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 shrink-0">Personal</span>
+            </div>
+            <button id="spotifyRefreshBtn" type="button" disabled class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0">
+              状態更新
+            </button>
+          </div>
+
+          <!-- Disconnected Setup View -->
+          <div id="spotifySetupView" class="space-y-2.5">
+            <div>
+              <label for="spotifyClientIdInput" class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1">Client ID（Client Secret不要）</label>
+              <input id="spotifyClientIdInput" type="text" placeholder="Developer DashboardのClient ID" autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs font-mono bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-500">
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-zinc-800">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">登録する Redirect URI（完全一致）</span>
+                <button id="copyRedirectUriBtn" type="button" class="text-[10px] font-medium text-zinc-700 dark:text-zinc-200 underline underline-offset-2 hover:opacity-80">コピー</button>
+              </div>
+              <code id="spotifyRedirectUriDisplay" class="block text-[11px] font-mono text-zinc-800 dark:text-zinc-200 break-all"></code>
+            </div>
+
+            <button id="spotifyConnectBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[#1DB954] hover:bg-[#1aa34a] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors">
+              <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+              Spotify にログインして接続
+            </button>
+          </div>
+
+          <!-- Connected Player View -->
+          <div id="spotifyConnectedView" class="hidden space-y-2.5">
+            <div class="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-zinc-800 flex items-center gap-3">
+              <img id="spotifyTrackArt" src="" alt="" class="hidden w-12 h-12 rounded-lg object-cover shrink-0 border border-zinc-200 dark:border-zinc-700">
+              <div id="spotifyTrackArtPlaceholder" class="w-12 h-12 rounded-lg bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center shrink-0">
+                <i data-lucide="disc-3" class="w-5 h-5 text-zinc-400"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <a id="spotifyTrackName" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" class="block text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate hover:underline">再生中の曲を取得中...</a>
+                <p id="spotifyTrackArtist" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">Spotifyアプリで曲を選んで再生してください</p>
+                <p id="spotifyDeviceText" class="text-[10px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5"></p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" class="text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 underline underline-offset-2">
+                Spotifyを開く
+              </a>
+              <button id="spotifyDisconnectBtn" type="button" class="text-zinc-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 transition-colors">
+                接続を解除
+              </button>
+            </div>
+          </div>
+
+          <!-- Spotify Quota / Auth Notice -->
+          <div id="spotifyNotice" class="hidden text-[11px] leading-relaxed px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/70 dark:border-amber-900/60"></div>
+        </div>
+
         <!-- Quick Error / Notice Banner -->
         <div id="musicNotice" class="hidden text-xs px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/70 dark:border-amber-900/60"></div>
 
@@ -301,17 +370,17 @@
           </label>
         </div>
 
-        <!-- Spotify Future Note -->
+        <!-- Spotify Personal Tier Note -->
         <details class="pt-2 border-t border-zinc-100 dark:border-zinc-800 group">
           <summary class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors">
             <span class="flex items-center gap-1.5">
               <i data-lucide="info" class="w-3.5 h-3.5"></i>
-              Spotify連携について（認証なし試作版）
+              Spotify連携の注意（Personal枠）
             </span>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform group-open:rotate-180"></i>
           </summary>
           <p class="mt-2 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-            この版は認証不要ですぐ試せるようYouTube再生に対応しています。Spotifyの再生・一時停止を直接連携するには、Spotify PremiumアカウントとDeveloper Dashboardで取得したClient ID（OAuth設定）が必要です。
+            Personalアプリは非商用・個人利用向けで、アプリ所有者とUser Managementに追加した最大5人のみ利用できます。再生制御にはSpotify Premiumが必要です。商用利用や一般公開は <a href="https://developer.spotify.com/business/apply" target="_blank" rel="noopener noreferrer" class="underline">Business申請</a> をご確認ください。
           </p>
         </details>
       </section>
@@ -502,6 +571,7 @@
         autoStartNext: false,
         browserNotify: false,
         musicSource: 'youtube',
+        spotifyClientId: '',
         youtubeUrl: '',
         currentTask: '',
         dailyGoal: 4,
@@ -774,6 +844,21 @@
       const localAudioName = document.getElementById('localAudioName');
       const localAudioEl = document.getElementById('localAudioEl');
       const localLoopToggle = document.getElementById('localLoopToggle');
+      const spotifyPanel = document.getElementById('spotifyPanel');
+      const spotifySetupView = document.getElementById('spotifySetupView');
+      const spotifyConnectedView = document.getElementById('spotifyConnectedView');
+      const spotifyClientIdInput = document.getElementById('spotifyClientIdInput');
+      const spotifyRedirectUriDisplay = document.getElementById('spotifyRedirectUriDisplay');
+      const copyRedirectUriBtn = document.getElementById('copyRedirectUriBtn');
+      const spotifyConnectBtn = document.getElementById('spotifyConnectBtn');
+      const spotifyDisconnectBtn = document.getElementById('spotifyDisconnectBtn');
+      const spotifyRefreshBtn = document.getElementById('spotifyRefreshBtn');
+      const spotifyTrackArt = document.getElementById('spotifyTrackArt');
+      const spotifyTrackArtPlaceholder = document.getElementById('spotifyTrackArtPlaceholder');
+      const spotifyTrackName = document.getElementById('spotifyTrackName');
+      const spotifyTrackArtist = document.getElementById('spotifyTrackArtist');
+      const spotifyDeviceText = document.getElementById('spotifyDeviceText');
+      const spotifyNotice = document.getElementById('spotifyNotice');
       const youtubeForm = document.getElementById('youtubeForm');
       const youtubeUrlInput = document.getElementById('youtubeUrlInput');
       const ytPlayerPlaceholder = document.getElementById('ytPlayerPlaceholder');
@@ -1184,25 +1269,508 @@
         playerStatusDot.className = `w-1.5 h-1.5 rounded-full ${colorClass}`;
       }
 
+      // --- Spotify Personal-tier OAuth PKCE & Web Playback SDK ---
+      const SPOTIFY_SCOPES = [
+        'streaming',
+        'user-read-playback-state',
+        'user-modify-playback-state',
+        'user-read-currently-playing',
+      ].join(' ');
+      const SPOTIFY_TOKEN_KEY = 'focus_tune_spotify_tokens_v1';
+      const SPOTIFY_VERIFIER_KEY = 'focus_tune_spotify_verifier';
+      const SPOTIFY_STATE_KEY = 'focus_tune_spotify_oauth_state';
+      const SPOTIFY_PLAYER_NAME = 'Focus Tune Timer';
+
+      let spotifyTokens = loadSpotifyTokens(); // stored in sessionStorage only
+      let spotifySdkPlayer = null;
+      let spotifySdkDeviceId = null;
+      let spotifySdkLoading = false;
+      let spotifyIsPlaying = false;
+      let spotifyQuotaBlocked = false;
+      let spotifyLastPlayerCache = { data: null, fetchedAt: 0 };
+      let spotifyCurrentDeviceId = null;
+
+      function getSpotifyRedirectUri() {
+        try {
+          const u = new URL(window.location.href);
+          if (u.protocol === 'file:') return 'http://127.0.0.1:5500/';
+          // Keep clean origin + pathname (no query/hash)
+          return `${u.origin}${u.pathname}`;
+        } catch {
+          return 'https://kouhina0513-ui.github.io/focustune/';
+        }
+      }
+
+      function loadSpotifyTokens() {
+        try {
+          const raw = sessionStorage.getItem(SPOTIFY_TOKEN_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function saveSpotifyTokens(tokens) {
+        spotifyTokens = tokens;
+        try {
+          if (tokens) {
+            sessionStorage.setItem(SPOTIFY_TOKEN_KEY, JSON.stringify(tokens));
+          } else {
+            sessionStorage.removeItem(SPOTIFY_TOKEN_KEY);
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      function setSpotifyNotice(msg) {
+        if (!msg) {
+          spotifyNotice.classList.add('hidden');
+          spotifyNotice.textContent = '';
+          return;
+        }
+        spotifyNotice.textContent = msg;
+        spotifyNotice.classList.remove('hidden');
+      }
+
+      function randomString(len = 64) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+        const arr = new Uint8Array(len);
+        crypto.getRandomValues(arr);
+        return Array.from(arr, (x) => chars[x % chars.length]).join('');
+      }
+
+      async function sha256Base64Url(plain) {
+        const data = new TextEncoder().encode(plain);
+        const digest = await crypto.subtle.digest('SHA-256', data);
+        const bytes = new Uint8Array(digest);
+        let str = '';
+        for (const b of bytes) str += String.fromCharCode(b);
+        return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      async function startSpotifyLogin() {
+        const clientId = spotifyClientIdInput.value.trim();
+        if (!clientId) {
+          setSpotifyNotice('先に Spotify Developer Dashboard の Client ID を入力してください。');
+          return;
+        }
+        const redirectUri = getSpotifyRedirectUri();
+        if (redirectUri.includes('localhost')) {
+          setSpotifyNotice('Spotify の仕様により localhost は使用できません。http://127.0.0.1:ポート番号/ または HTTPS の公開URLで開いてください。');
+          return;
+        }
+
+        state.spotifyClientId = clientId;
+        saveState();
+        setSpotifyNotice('');
+
+        try {
+          const verifier = randomString(64);
+          const challenge = await sha256Base64Url(verifier);
+          const oauthState = randomString(24);
+          sessionStorage.setItem(SPOTIFY_VERIFIER_KEY, verifier);
+          sessionStorage.setItem(SPOTIFY_STATE_KEY, oauthState);
+
+          const params = new URLSearchParams({
+            response_type: 'code',
+            client_id: clientId,
+            scope: SPOTIFY_SCOPES,
+            redirect_uri: redirectUri,
+            state: oauthState,
+            code_challenge_method: 'S256',
+            code_challenge: challenge,
+          });
+          window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+        } catch {
+          setSpotifyNotice('認証URLの生成に失敗しました。ブラウザのセキュリティ設定をご確認ください。');
+        }
+      }
+
+      async function handleSpotifyCallbackIfPresent() {
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get('code');
+        const err = params.get('error');
+        const returnedState = params.get('state');
+        if (!code && !err) return;
+
+        // Clean URL immediately
+        try {
+          window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`);
+        } catch {
+          // ignore
+        }
+
+        state.musicSource = 'spotify';
+        saveState();
+        applySourceTabUI();
+
+        if (err) {
+          setSpotifyNotice(`Spotify認証がキャンセルまたは拒否されました（${err}）。`);
+          return;
+        }
+
+        let expectedState = null;
+        let verifier = null;
+        try {
+          expectedState = sessionStorage.getItem(SPOTIFY_STATE_KEY);
+          verifier = sessionStorage.getItem(SPOTIFY_VERIFIER_KEY);
+          sessionStorage.removeItem(SPOTIFY_STATE_KEY);
+          sessionStorage.removeItem(SPOTIFY_VERIFIER_KEY);
+        } catch {
+          // ignore
+        }
+
+        if (!expectedState || returnedState !== expectedState) {
+          setSpotifyNotice('認証ステートの検証に失敗しました。もう一度ログインしてください。');
+          return;
+        }
+        if (!verifier || !state.spotifyClientId) {
+          setSpotifyNotice('認証情報が不足しています。Client IDを確認して再ログインしてください。');
+          return;
+        }
+
+        try {
+          const body = new URLSearchParams({
+            grant_type: 'authorization_code',
+            code,
+            redirect_uri: getSpotifyRedirectUri(),
+            client_id: state.spotifyClientId,
+            code_verifier: verifier,
+          });
+          const res = await fetch('https://accounts.spotify.com/api/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.access_token) {
+            setSpotifyNotice(`トークン取得に失敗しました（HTTP ${res.status}）。Redirect URI が Dashboard と完全一致しているか確認してください。`);
+            return;
+          }
+          saveSpotifyTokens({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || null,
+            expires_at: Date.now() + ((Number(data.expires_in) || 3600) - 60) * 1000,
+          });
+          spotifyQuotaBlocked = false;
+          setSpotifyNotice('');
+          updateSpotifyAuthUI();
+          initSpotifySdk();
+          await fetchSpotifyPlaybackState(true);
+          showToast('Spotifyに接続しました');
+        } catch {
+          setSpotifyNotice('Spotify認証サーバーへの通信に失敗しました。');
+        }
+      }
+
+      async function refreshSpotifyToken() {
+        if (!spotifyTokens || !spotifyTokens.refresh_token || !state.spotifyClientId) {
+          disconnectSpotify(true);
+          return false;
+        }
+        try {
+          const body = new URLSearchParams({
+            grant_type: 'refresh_token',
+            refresh_token: spotifyTokens.refresh_token,
+            client_id: state.spotifyClientId,
+          });
+          const res = await fetch('https://accounts.spotify.com/api/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.access_token) {
+            disconnectSpotify(true);
+            return false;
+          }
+          saveSpotifyTokens({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || spotifyTokens.refresh_token,
+            expires_at: Date.now() + ((Number(data.expires_in) || 3600) - 60) * 1000,
+          });
+          return true;
+        } catch {
+          setSpotifyNotice('トークン更新に失敗しました。もう一度ログインしてください。');
+          return false;
+        }
+      }
+
+      function disconnectSpotify(needRelogin = false) {
+        saveSpotifyTokens(null);
+        spotifyIsPlaying = false;
+        spotifyLastPlayerCache = { data: null, fetchedAt: 0 };
+        spotifyCurrentDeviceId = null;
+        if (spotifySdkPlayer) {
+          try { spotifySdkPlayer.disconnect(); } catch { /* ignore */ }
+          spotifySdkPlayer = null;
+          spotifySdkDeviceId = null;
+        }
+        updateSpotifyAuthUI();
+        if (needRelogin) {
+          setSpotifyNotice('セッションの有効期限が切れました。もう一度 Spotify にログインしてください。');
+        }
+        if (state.musicSource === 'spotify') {
+          setPlayerStatus('未接続', 'bg-zinc-400');
+          updateMusicPlayButton();
+        }
+      }
+
+      async function spotifyApiRequest(endpoint, options = {}, retryCount = 0) {
+        if (!spotifyTokens) return { ok: false, status: 401, error: null };
+        if (spotifyQuotaBlocked) {
+          return { ok: false, status: 429, error: { reason: 'QUOTA_EXCEEDED' } };
+        }
+        if (Date.now() >= spotifyTokens.expires_at) {
+          const ok = await refreshSpotifyToken();
+          if (!ok) return { ok: false, status: 401, error: null };
+        }
+
+        try {
+          const res = await fetch(`https://api.spotify.com/v1${endpoint}`, {
+            ...options,
+            headers: {
+              Authorization: `Bearer ${spotifyTokens.access_token}`,
+              ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+              ...(options.headers || {}),
+            },
+          });
+
+          if (res.status === 204) {
+            return { ok: true, status: 204, data: null };
+          }
+
+          if (res.status === 401 && retryCount === 0) {
+            const refreshed = await refreshSpotifyToken();
+            if (refreshed) return spotifyApiRequest(endpoint, options, 1);
+            return { ok: false, status: 401, error: null };
+          }
+
+          const body = await res.json().catch(() => null);
+
+          if (res.status === 429) {
+            const retryAfter = Number(res.headers.get('Retry-After')) || 3;
+            const reason = body && body.error ? body.error.reason : (body ? body.reason : null);
+            if (reason === 'QUOTA_EXCEEDED') {
+              spotifyQuotaBlocked = true;
+              setSpotifyNotice(`Spotify API の1日クォータ上限（QUOTA_EXCEEDED）に達しました。自動リトライを停止します。${retryAfter > 0 ? `（目安待機: ${retryAfter}秒）` : ''}`);
+              return { ok: false, status: 429, error: { reason: 'QUOTA_EXCEEDED' } };
+            }
+            if (retryCount < 2 && retryAfter <= 5) {
+              await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
+              return spotifyApiRequest(endpoint, options, retryCount + 1);
+            }
+            setSpotifyNotice(`一時的なレート制限（429）です。${retryAfter}秒ほど待ってからもう一度お試しください。`);
+            return { ok: false, status: 429, error: body };
+          }
+
+          if (res.status === 403) {
+            setSpotifyNotice('Spotifyからアクセスが拒否されました（403）。Personalアプリの許可リスト（User Management）に未登録、アプリ所有者または利用者がSpotify Premiumでない、または必要な権限（Scope）が不足している可能性があります。');
+            return { ok: false, status: 403, error: body };
+          }
+
+          if (res.status === 404) {
+            setSpotifyNotice('操作できるSpotifyデバイスが見つかりません（404）。Spotifyアプリを開くか、ブラウザプレーヤーの接続完了後に再生をお試しください。');
+            return { ok: false, status: 404, error: body };
+          }
+
+          if (!res.ok) {
+            setSpotifyNotice(`Spotify API エラーが発生しました（HTTP ${res.status}）。時間をおいて再度お試しください。`);
+            return { ok: false, status: res.status, error: body };
+          }
+
+          return { ok: true, status: res.status, data: body };
+        } catch {
+          setSpotifyNotice('Spotify API との通信に失敗しました。ネットワーク環境をご確認ください。');
+          return { ok: false, status: 0, error: null };
+        }
+      }
+
+      function renderSpotifyTrack(item, deviceName, playing) {
+        if (!item) {
+          spotifyTrackArt.classList.add('hidden');
+          spotifyTrackArtPlaceholder.classList.remove('hidden');
+          spotifyTrackName.textContent = '再生中の曲はありません';
+          spotifyTrackName.href = 'https://open.spotify.com/';
+          spotifyTrackArtist.textContent = 'Spotifyで再生を開始し「状態更新」を押してください';
+          spotifyDeviceText.textContent = deviceName ? `デバイス: ${deviceName}` : '';
+          return;
+        }
+        const img = item.album && item.album.images && item.album.images[0] ? item.album.images[0].url : '';
+        if (img) {
+          spotifyTrackArt.src = img;
+          spotifyTrackArt.alt = item.name || 'Album art';
+          spotifyTrackArt.classList.remove('hidden');
+          spotifyTrackArtPlaceholder.classList.add('hidden');
+        } else {
+          spotifyTrackArt.classList.add('hidden');
+          spotifyTrackArtPlaceholder.classList.remove('hidden');
+        }
+        spotifyTrackName.textContent = item.name || '不明なトラック';
+        spotifyTrackName.href = (item.external_urls && item.external_urls.spotify) || 'https://open.spotify.com/';
+        const artists = Array.isArray(item.artists) ? item.artists.map((a) => a.name).join(', ') : '';
+        spotifyTrackArtist.textContent = artists || 'Spotify';
+        spotifyDeviceText.textContent = deviceName ? `デバイス: ${deviceName}` : (spotifySdkDeviceId ? `デバイス: ${SPOTIFY_PLAYER_NAME}` : '');
+        spotifyIsPlaying = Boolean(playing);
+        if (state.musicSource === 'spotify') {
+          setPlayerStatus(spotifyIsPlaying ? '再生中' : '待機中', spotifyIsPlaying ? 'bg-emerald-500' : 'bg-amber-500');
+          updateMusicPlayButton();
+        }
+      }
+
+      async function fetchSpotifyPlaybackState(force = false) {
+        if (!spotifyTokens) return;
+        // Cache for 15 seconds to preserve Personal tier quota
+        if (!force && spotifyLastPlayerCache.data && Date.now() - spotifyLastPlayerCache.fetchedAt < 15000) {
+          return;
+        }
+        const res = await spotifyApiRequest('/me/player');
+        if (!res.ok) return;
+        spotifyLastPlayerCache = { data: res.data, fetchedAt: Date.now() };
+        if (!res.data) {
+          renderSpotifyTrack(null, spotifySdkDeviceId ? SPOTIFY_PLAYER_NAME : '', false);
+          return;
+        }
+        spotifyCurrentDeviceId = res.data.device ? res.data.device.id : null;
+        renderSpotifyTrack(res.data.item, res.data.device ? res.data.device.name : '', res.data.is_playing);
+      }
+
+      function initSpotifySdk() {
+        if (!spotifyTokens || spotifySdkPlayer || spotifySdkLoading) return;
+        spotifySdkLoading = true;
+
+        const createPlayer = () => {
+          spotifySdkLoading = false;
+          if (!window.Spotify || !window.Spotify.Player || !spotifyTokens) return;
+          spotifySdkPlayer = new window.Spotify.Player({
+            name: SPOTIFY_PLAYER_NAME,
+            volume: Math.max(0, Math.min(1, state.musicVolume / 100)),
+            getOAuthToken: async (cb) => {
+              if (!spotifyTokens) return;
+              if (Date.now() >= spotifyTokens.expires_at) {
+                const ok = await refreshSpotifyToken();
+                if (!ok) return;
+              }
+              cb(spotifyTokens.access_token);
+            },
+          });
+
+          spotifySdkPlayer.addListener('ready', ({ device_id }) => {
+            spotifySdkDeviceId = device_id;
+            spotifyDeviceText.textContent = `ブラウザプレーヤー準備完了（Spotifyのデバイス一覧で「${SPOTIFY_PLAYER_NAME}」を選択可）`;
+          });
+
+          spotifySdkPlayer.addListener('player_state_changed', (sdkState) => {
+            if (!sdkState) return;
+            const track = sdkState.track_window ? sdkState.track_window.current_track : null;
+            const playing = !sdkState.paused;
+            if (track) {
+              renderSpotifyTrack(
+                {
+                  name: track.name,
+                  artists: track.artists,
+                  album: track.album,
+                  external_urls: track.uri ? { spotify: `https://open.spotify.com/track/${track.id}` } : null,
+                },
+                SPOTIFY_PLAYER_NAME,
+                playing
+              );
+            } else {
+              spotifyIsPlaying = playing;
+              if (state.musicSource === 'spotify') {
+                setPlayerStatus(playing ? '再生中' : '待機中', playing ? 'bg-emerald-500' : 'bg-amber-500');
+                updateMusicPlayButton();
+              }
+            }
+          });
+
+          spotifySdkPlayer.addListener('authentication_error', () => {
+            disconnectSpotify(true);
+          });
+          spotifySdkPlayer.addListener('account_error', () => {
+            setSpotifyNotice('ブラウザ内再生には Spotify Premium アカウントが必要です。');
+          });
+          spotifySdkPlayer.connect();
+        };
+
+        if (window.Spotify && window.Spotify.Player) {
+          createPlayer();
+          return;
+        }
+        window.onSpotifyWebPlaybackSDKReady = createPlayer;
+        const script = document.createElement('script');
+        script.src = 'https://sdk.scdn.co/spotify-player.js';
+        script.async = true;
+        script.onerror = () => {
+          spotifySdkLoading = false;
+        };
+        document.head.appendChild(script);
+      }
+
+      function updateSpotifyAuthUI() {
+        const connected = Boolean(spotifyTokens);
+        spotifySetupView.classList.toggle('hidden', connected);
+        spotifyConnectedView.classList.toggle('hidden', !connected);
+        spotifyRefreshBtn.disabled = !connected;
+        spotifyRedirectUriDisplay.textContent = getSpotifyRedirectUri();
+        if (state.spotifyClientId && !spotifyClientIdInput.value) {
+          spotifyClientIdInput.value = state.spotifyClientId;
+        }
+      }
+
       function isCurrentSourceReady() {
-        return state.musicSource === 'local' ? hasLocalAudio : hasLoadedMedia;
+        if (state.musicSource === 'local') return hasLocalAudio;
+        if (state.musicSource === 'spotify') return Boolean(spotifyTokens) && !spotifyQuotaBlocked;
+        return hasLoadedMedia;
       }
 
       function isCurrentSourcePlaying() {
-        return state.musicSource === 'local' ? isLocalPlaying : isPlayerPlaying;
+        if (state.musicSource === 'local') return isLocalPlaying;
+        if (state.musicSource === 'spotify') return spotifyIsPlaying;
+        return isPlayerPlaying;
       }
 
       function applySourceTabUI() {
-        const isLocal = state.musicSource === 'local';
-        sourceTabs.forEach((tab) => {
-          const active = tab.dataset.source === state.musicSource;
+        const src = state.musicSource;
+        const isYoutube = src === 'youtube';
+        const isSpotify = src === 'spotify';
+        const isLocal = src === 'local';
+
+        copyRedirectUriBtn.addEventListener('click', () => {
+        const uri = getSpotifyRedirectUri();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(uri).then(() => showToast('Redirect URI をコピーしました')).catch(() => {
+            showToast('URLを選択してコピーしてください');
+          });
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = uri;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); showToast('Redirect URI をコピーしました'); } catch { /* ignore */ }
+          document.body.removeChild(ta);
+        }
+      });
+      spotifyConnectBtn.addEventListener('click', startSpotifyLogin);
+      spotifyDisconnectBtn.addEventListener('click', () => {
+        disconnectSpotify(false);
+        showToast('Spotifyの接続を解除しました');
+      });
+      spotifyRefreshBtn.addEventListener('click', () => fetchSpotifyPlaybackState(true));
+
+      sourceTabs.forEach((tab) => {
+          const active = tab.dataset.source === src;
           tab.setAttribute('aria-selected', active ? 'true' : 'false');
           tab.className = active
-            ? 'source-tab flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 shadow-xs'
-            : 'source-tab flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200';
+            ? 'source-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 shadow-xs'
+            : 'source-tab flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200';
         });
-        youtubePanel.classList.toggle('hidden', isLocal);
-        youtubePanel.classList.toggle('flex', !isLocal);
+
+        youtubePanel.classList.toggle('hidden', !isYoutube);
+        youtubePanel.classList.toggle('flex', isYoutube);
+        spotifyPanel.classList.toggle('hidden', !isSpotify);
+        spotifyPanel.classList.toggle('flex', isSpotify);
         localAudioPanel.classList.toggle('hidden', !isLocal);
         localAudioPanel.classList.toggle('flex', isLocal);
 
@@ -1212,6 +1780,14 @@
             setPlayerStatus(isLocalPlaying ? '再生中' : '準備完了', 'bg-emerald-500');
           } else {
             setPlayerStatus('未選択', 'bg-zinc-400');
+          }
+        } else if (isSpotify) {
+          setMusicNotice('');
+          updateSpotifyAuthUI();
+          if (spotifyTokens) {
+            setPlayerStatus(spotifyIsPlaying ? '再生中' : '接続済み', 'bg-emerald-500');
+          } else {
+            setPlayerStatus('未接続', 'bg-zinc-400');
           }
         } else if (hasLoadedMedia) {
           setPlayerStatus(isPlayerPlaying ? '再生中' : '準備完了', 'bg-emerald-500');
@@ -1347,6 +1923,23 @@
 
       function playMusic() {
         clearFadeInterval();
+        if (state.musicSource === 'spotify') {
+          if (!spotifyTokens || spotifyQuotaBlocked) return;
+          if (spotifySdkPlayer && spotifySdkDeviceId && spotifyCurrentDeviceId === spotifySdkDeviceId) {
+            spotifySdkPlayer.setVolume(Math.max(0, Math.min(1, state.musicVolume / 100))).catch(() => {});
+            spotifySdkPlayer.resume().catch(() => {});
+            return;
+          }
+          const q = spotifyCurrentDeviceId ? `?device_id=${encodeURIComponent(spotifyCurrentDeviceId)}` : '';
+          spotifyApiRequest(`/me/player/play${q}`, { method: 'PUT' }).then((res) => {
+            if (res.ok) {
+              spotifyIsPlaying = true;
+              setPlayerStatus('再生中', 'bg-emerald-500');
+              updateMusicPlayButton();
+            }
+          });
+          return;
+        }
         if (state.musicSource === 'local') {
           if (!hasLocalAudio) return;
           localAudioEl.volume = Math.max(0, Math.min(1, state.musicVolume / 100));
@@ -1366,6 +1959,35 @@
 
       function pauseMusic(withFadeOut = false) {
         clearFadeInterval();
+        if (state.musicSource === 'spotify') {
+          if (!spotifyTokens || spotifyQuotaBlocked) return;
+          // Use local Web Playback SDK fade-out when active (0 API quota cost!)
+          if (spotifySdkPlayer && spotifySdkDeviceId && spotifyCurrentDeviceId === spotifySdkDeviceId && withFadeOut && spotifyIsPlaying) {
+            const startVol = Math.max(0, Math.min(1, state.musicVolume / 100));
+            const steps = 10;
+            let step = 0;
+            fadeInterval = setInterval(() => {
+              step += 1;
+              spotifySdkPlayer.setVolume(Math.max(0, startVol * (1 - step / steps))).catch(() => {});
+              if (step >= steps) {
+                clearFadeInterval();
+                spotifySdkPlayer.pause().then(() => {
+                  spotifySdkPlayer.setVolume(startVol).catch(() => {});
+                }).catch(() => {});
+              }
+            }, 220);
+            return;
+          }
+          const q = spotifyCurrentDeviceId ? `?device_id=${encodeURIComponent(spotifyCurrentDeviceId)}` : '';
+          spotifyApiRequest(`/me/player/pause${q}`, { method: 'PUT' }).then((res) => {
+            if (res.ok) {
+              spotifyIsPlaying = false;
+              setPlayerStatus('一時停止中', 'bg-amber-500');
+              updateMusicPlayButton();
+            }
+          });
+          return;
+        }
         if (state.musicSource === 'local') {
           if (!hasLocalAudio) return;
           if (!withFadeOut || localAudioEl.paused) {
@@ -1662,6 +2284,9 @@
         saveState();
         if (!fadeInterval) {
           localAudioEl.volume = Math.max(0, Math.min(1, vol / 100));
+          if (spotifySdkPlayer && spotifySdkDeviceId) {
+            spotifySdkPlayer.setVolume(Math.max(0, Math.min(1, vol / 100))).catch(() => {});
+          }
           if (ytPlayer && hasLoadedMedia) {
             try {
               ytPlayer.setVolume(vol);
@@ -1707,6 +2332,13 @@
       renderTimerUI();
       applySourceTabUI();
       refreshIcons();
+
+      updateSpotifyAuthUI();
+      handleSpotifyCallbackIfPresent();
+      if (spotifyTokens) {
+        initSpotifySdk();
+        fetchSpotifyPlaybackState(false);
+      }
 
       if (state.musicSource === 'youtube' && state.youtubeUrl) {
         const savedMedia = parseYouTubeUrl(state.youtubeUrl);
